@@ -1,0 +1,486 @@
+{
+  "baseUrl": "http://127.0.0.1:5000",
+  "testId": "audit-87dfc475",
+  "total": 56,
+  "failed": [],
+  "findings": [
+    {
+      "id": "F-API1-001",
+      "category": "API1",
+      "route": "PUT /api/conventions/:id",
+      "evidence": "editor changed admin-created convention 29"
+    },
+    {
+      "id": "F-API1-001",
+      "category": "API1",
+      "route": "DELETE /api/conventions/:id",
+      "evidence": "editor deleted admin-created convention 31"
+    },
+    {
+      "id": "F-API1-002",
+      "category": "API1/API3",
+      "route": "PUT /api/financial-contributions/:id",
+      "evidence": "editor reassigned contribution 4 to convention 29"
+    }
+  ],
+  "results": [
+    {
+      "id": "AUTH-login-admin",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Set-Cookie: sid=<redacted>; Path=/; Expires=Fri, 11 Sep 2026 09:38:05 GMT; HttpOnly; SameSite=Strict"
+    },
+    {
+      "id": "AUTH-login-editor",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Set-Cookie: sid=<redacted>; Path=/; Expires=Fri, 11 Sep 2026 09:38:05 GMT; HttpOnly; SameSite=Strict"
+    },
+    {
+      "id": "AUTH-login-viewer",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Set-Cookie: sid=<redacted>; Path=/; Expires=Fri, 11 Sep 2026 09:38:05 GMT; HttpOnly; SameSite=Strict"
+    },
+    {
+      "id": "AUTH-unauth",
+      "category": "API2",
+      "route": "GET /api/auth/user",
+      "expected": "401",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "id": "AUTH-cookie",
+      "category": "API2",
+      "route": "POST /api/auth/login cookie",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Cookie name present=true; flags are captured in AUTH-login-admin"
+    },
+    {
+      "id": "AUTH-logout",
+      "category": "API2",
+      "route": "POST /api/auth/logout",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "AUTH-logout-invalidates",
+      "category": "API2",
+      "route": "GET /api/auth/user after logout",
+      "expected": "401",
+      "actual": 401,
+      "pass": true
+    },
+    {
+      "id": "AUTH-login-admin",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Set-Cookie: sid=<redacted>; Path=/; Expires=Fri, 11 Sep 2026 09:38:05 GMT; HttpOnly; SameSite=Strict"
+    },
+    {
+      "id": "AUTH-session-rotation",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "session id changed=true"
+    },
+    {
+      "id": "USERS-list-admin",
+      "category": "API5/API3",
+      "route": "GET /api/users",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "USERS-no-password-hash",
+      "category": "API3",
+      "route": "GET /api/users",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "USERS-list-editor",
+      "category": "API5",
+      "route": "GET /api/users",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "USERS-list-viewer",
+      "category": "API5",
+      "route": "GET /api/users",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "USERS-create-admin",
+      "category": "API5/API3",
+      "route": "POST /api/users",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "USERS-create-viewer",
+      "category": "API5",
+      "route": "POST /api/users",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "USERS-update-admin",
+      "category": "API5/API3",
+      "route": "PUT /api/users/a41fa863-a7f9-4d0e-9710-968155d61617",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "USERS-update-editor",
+      "category": "API5",
+      "route": "PUT /api/users/a41fa863-a7f9-4d0e-9710-968155d61617",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "CONV-create-admin",
+      "category": "API1/API3",
+      "route": "POST /api/conventions",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "CONV-create-editor",
+      "category": "API5",
+      "route": "POST /api/conventions",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "CONV-create-viewer",
+      "category": "API5",
+      "route": "POST /api/conventions",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "CONV-list-viewer",
+      "category": "API1/API4",
+      "route": "GET /api/conventions?limit=999999&offset=-1",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONV-read-cross-viewer",
+      "category": "API1",
+      "route": "GET /api/conventions/29",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONV-update-cross-editor",
+      "category": "API1",
+      "route": "PUT /api/conventions/29",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONV-mass-assignment",
+      "category": "API3",
+      "route": "PUT /api/conventions/:id",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONV-restore-admin",
+      "category": "API1",
+      "route": "PUT /api/conventions/29",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONV-create-delete-target",
+      "category": "API1",
+      "route": "POST /api/conventions",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "CONV-delete-cross-editor",
+      "category": "API1",
+      "route": "DELETE /api/conventions/31",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "DOC-download-viewer",
+      "category": "API1",
+      "route": "GET /api/conventions/29/download",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "PK\u0003\u0004\n\u0000\u0000\u0000\u0000\u0000�L*]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0005\u0000\u0000\u0000word/PK\u0003\u0004\n\u0000\u0000\u0000\u0000\u0000�L*]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u000b\u0000\u0000\u0000word/_rels/PK\u0003\u0004\n\u0000\u0000\u0000\b\u0000�L*]ƚOe�\u0000\u0000\u0000!\u0004\u0000\u0000\u001c\u0000\u0000\u0000word/_rels/document.xml.rels���N\u0003!\u0010�_�pﲭZ�)�1�Y\u001f���?q\u0019\bL�}{1v+5\r��93��29���fb\u001f��hQ�EUs\u0006�m;b/�[�r�ȷ��+L��D\u0018F\u0017X|�A��=\t\u0011�\u0000F��:���7�b�{�~W=�e]��O=��'۵��]��9:�����Qó�\u0007\u0003HWV�@�\tBtT�\u0007�����\u000f\u0017��/K�ǃك�w�%8K9�ے\u0010�����3��\u001c�]I\b��\u000fì�\u0010�f\u0001����4��\u001cª$��滕 �J\u000e�l\u001a�\u001a�� M�I�!��_�|\u0001PK\u0003\u0004\n\u0000\u0000\u0000\b\u0000�L*]F�lh�\u0007\u0000\u0000$�\u0000\u0000\u0011\u0000\u0000\u0000word/document.xml��n�F\u0010�_E �K��N��(��Cڋ\u0016\u0001���+����\t�ʎs����oы�$5ҴH��|��� Ғ��r\u0002��\u0018�H.������Ǒ(߽���+���R��\b�\u001dI�h"
+    },
+    {
+      "id": "DOC-export-viewer",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/export/excel",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "PK\u0003\u0004\n\u0000\u0000\u0000\b\u0000�L*]���\tY\u0001\u0000\u0000�\u0004\u0000\u0000\u0013\u0000\u0000\u0000[Content_Types].xml��Mn�0\u0010��=E�-J\f]TUE¢��\u0016��\u0000�xB,\u001c���w\u0012(�* �`\u0013+�7�{��\u0019O��I�\u0018H;��Q6\u0014\t��)m\u0017������\"�\bV�q\u0016s�C\u0012��n<�y���-墎�?IIe�\rP�<Z�T.4\u0010�6,��r\t\u000b����,��hc\u001a[\u000fQ��X����eˏ�A\u0002\u001a\u0012��^زr\u0001�\u001b]B�\\[���\u001e\b\u0019wv\u001a���\u0001\u000b�<Ih+�\u0001��w�L�\n�\u0019��\u0006\r���ȍ\u000b�/��e�\u0013)]U�\u0012�+W\r�d�\u0003��\u001a16&�֬\u0001m\u0007��NL�[F7\u000er���\u0011�}��z}�Φ\u0007Hqg�n=�δ�\\C@�\u0011\u0003\u001f��\u0007��}�]_I��i�\rS�m����<�\u0011\r��]����;�l�!�ˣ=\u0012���b;+��\u0004[v?��\u001bPK\u0003\u0004\n\u0000\u0000\u0000\u0000\u0000�L*]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0006\u0000\u0000\u0000_rels/PK\u0003\u0004\n\u0000\u0000\u0000\b\u0000�L*]�I��\u0000\u0000\u0000K\u0002\u0000\u0000\u000b\u0000\u0000\u0000_rels/.rels���N�0\f@�|E���nH\b��� ��&4>�$n\u001b���ă�@\f�i\u0007�q��g�"
+    },
+    {
+      "id": "STATS-root",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-sector",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-sector",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-status",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-status",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-sector-cost",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-sector-cost",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-domain",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-domain",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-province",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-province",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-year",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-year",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "STATS-/by-programme",
+      "category": "API1/API4",
+      "route": "GET /api/conventions/stats/by-programme",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "UPLOAD-editor",
+      "category": "API4/API5/API7",
+      "route": "POST /api/upload",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "UPLOAD-size-limit",
+      "category": "API4",
+      "route": "POST /api/upload >10MB",
+      "expected": "400",
+      "actual": 400,
+      "pass": true
+    },
+    {
+      "id": "UPLOAD-viewer",
+      "category": "API5",
+      "route": "POST /api/upload",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "UPLOAD-delete-viewer",
+      "category": "API5",
+      "route": "DELETE /api/upload/02413d74b9d228cef613d57b5ce7abd2.pdf",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "UPLOAD-delete-editor",
+      "category": "API1/API5",
+      "route": "DELETE /api/upload/02413d74b9d228cef613d57b5ce7abd2.pdf",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "FIN-create-editor",
+      "category": "API1/API3/API5",
+      "route": "POST /api/conventions/30/financial-contributions",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "FIN-list-viewer",
+      "category": "API1",
+      "route": "GET /api/conventions/30/financial-contributions",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "FIN-update-viewer",
+      "category": "API5",
+      "route": "PUT /api/financial-contributions/4",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "FIN-update-editor",
+      "category": "API1/API3",
+      "route": "PUT /api/financial-contributions/4",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "FIN-delete-editor",
+      "category": "API1",
+      "route": "DELETE /api/financial-contributions/4",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "EVENT-create-editor",
+      "category": "API1/API3/API5",
+      "route": "POST /api/conventions/30/administrative-events",
+      "expected": "201",
+      "actual": 201,
+      "pass": true
+    },
+    {
+      "id": "EVENT-list-viewer",
+      "category": "API1",
+      "route": "GET /api/conventions/30/administrative-events",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "EVENT-update-viewer",
+      "category": "API5",
+      "route": "PUT /api/administrative-events/5",
+      "expected": "403",
+      "actual": 403,
+      "pass": true
+    },
+    {
+      "id": "EVENT-update-editor",
+      "category": "API1/API3",
+      "route": "PUT /api/administrative-events/5",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "EVENT-delete-editor",
+      "category": "API1",
+      "route": "DELETE /api/administrative-events/5",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONFIG-options",
+      "category": "API8",
+      "route": "OPTIONS /api/conventions",
+      "expected": "200/204",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "INVENTORY-debug-fallback",
+      "category": "API9",
+      "route": "GET /api/debug",
+      "expected": "200",
+      "actual": 200,
+      "pass": true
+    },
+    {
+      "id": "CONFIG-headers",
+      "category": "API8",
+      "route": "GET /api/auth/user headers",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "CSP=true; nosniff=nosniff"
+    },
+    {
+      "id": "AUTH-login-admin",
+      "category": "API2",
+      "route": "POST /api/auth/login",
+      "expected": "200",
+      "actual": 200,
+      "pass": true,
+      "detail": "Set-Cookie: sid=<redacted>; Path=/; Expires=Fri, 11 Sep 2026 09:38:07 GMT; HttpOnly; SameSite=Strict"
+    }
+  ]
+}

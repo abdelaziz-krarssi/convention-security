@@ -1,0 +1,88 @@
+diff --git a/server/authorization.ts b/server/authorization.ts
+new file mode 100644
+--- /dev/null
++++ b/server/authorization.ts
+@@
++import type { Request, Response } from "express";
++import { UserRole } from "@shared/schema";
++import { storage } from "./storage";
++
++/** Allows an administrator or the convention creator to change its data. */
++export async function requireConventionWriteAccess(
++  req: Request,
++  res: Response,
++  conventionId: number,
++): Promise<boolean> {
++  const convention = await storage.getConvention(conventionId);
++  if (!convention) {
++    res.status(404).json({ message: "الاتفاقية غير موجودة" });
++    return false;
++  }
++  if (req.user!.role !== UserRole.ADMIN && convention.createdBy !== req.user!.id) {
++    res.status(403).json({ message: "ليس لديك صلاحية لتعديل هذه الاتفاقية" });
++    return false;
++  }
++  return true;
++}
+diff --git a/server/routes/conventions.ts b/server/routes/conventions.ts
+@@
++import { requireConventionWriteAccess } from "../authorization";
+@@ router.put("/:id", ...)
++      if (!(await requireConventionWriteAccess(req, res, id))) return;
+       const validatedData = insertConventionSchema.partial().parse(req.body);
+@@ router.delete("/:id", ...)
++      if (!(await requireConventionWriteAccess(req, res, id))) return;
+       const deleted = await storage.deleteConvention(id);
+diff --git a/server/storage/index.ts b/server/storage/index.ts
+@@
++  getFinancialContribution(id: number): Promise<FinancialContribution | undefined>;
++  getAdministrativeEvent(id: number): Promise<AdministrativeEvent | undefined>;
+@@ class DatabaseStorage
++  getFinancialContribution = financialOps.getFinancialContribution;
++  getAdministrativeEvent = eventOps.getAdministrativeEvent;
+diff --git a/server/storage/financials.ts b/server/storage/financials.ts
+@@
++export async function getFinancialContribution(id: number): Promise<FinancialContribution | undefined> {
++  const [row] = await db.select().from(financialContributions)
++    .where(eq(financialContributions.id, id));
++  return row;
++}
+diff --git a/server/storage/events.ts b/server/storage/events.ts
+@@
++export async function getAdministrativeEvent(id: number): Promise<AdministrativeEvent | undefined> {
++  const [row] = await db.select().from(administrativeEvents)
++    .where(eq(administrativeEvents.id, id));
++  return row;
++}
+diff --git a/server/routes/financials.ts b/server/routes/financials.ts
+@@
++import { requireConventionWriteAccess } from "../authorization";
+@@ router.post("/", ...)
++      if (!(await requireConventionWriteAccess(req, res, conventionId))) return;
+       const contributionData = insertFinancialContributionSchema.parse({
+@@ router.put("/:id", ...)
++      const existing = await storage.getFinancialContribution(id);
++      if (!existing) return res.status(404).json({ message: "المساهمة المالية غير موجودة" });
++      if (!(await requireConventionWriteAccess(req, res, existing.conventionId))) return;
+-      const contributionData = insertFinancialContributionSchema.partial().parse(req.body);
++      const contributionData = insertFinancialContributionSchema.partial().omit({ conventionId: true }).parse(req.body);
+@@ router.delete("/:id", ...)
++      const existing = await storage.getFinancialContribution(id);
++      if (!existing) return res.status(404).json({ message: "المساهمة المالية غير موجودة" });
++      if (!(await requireConventionWriteAccess(req, res, existing.conventionId))) return;
+       await storage.deleteFinancialContribution(id);
+diff --git a/server/routes/events.ts b/server/routes/events.ts
+@@
++import { requireConventionWriteAccess } from "../authorization";
+@@ router.post("/", ...)
++      if (!(await requireConventionWriteAccess(req, res, conventionId))) return;
+       const eventData = insertAdministrativeEventSchema.parse({
+@@ router.put("/:id", ...)
++      const existing = await storage.getAdministrativeEvent(id);
++      if (!existing) return res.status(404).json({ message: "الحدث الإداري غير موجود" });
++      if (!(await requireConventionWriteAccess(req, res, existing.conventionId))) return;
+@@ router.delete("/:id", ...)
++      const existing = await storage.getAdministrativeEvent(id);
++      if (!existing) return res.status(404).json({ message: "الحدث الإداري غير موجود" });
++      if (!(await requireConventionWriteAccess(req, res, existing.conventionId))) return;
+

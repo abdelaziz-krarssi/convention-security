@@ -1,0 +1,402 @@
+\documentclass[12pt,a4paper]{report}
+
+% Rapport PFA -- Audit offensif et durcissement continu d'une API REST
+% Remplacer les champs entre crochets avant remise a l'encadrant.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+% Babel sans option reste compatible avec les installations minimales de TeX.
+\usepackage{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue,pdftitle={Audit de securite offensif de l'API de gestion des conventions}}
+\onehalfspacing
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\pagestyle{fancy}
+\setlength{\headheight}{15pt}
+\fancyhf{}
+\fancyhead[L]{PFA -- Audit API REST}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\definecolor{codegray}{RGB}{245,245,245}
+\definecolor{codeblue}{RGB}{0,70,140}
+\lstdefinestyle{audit}{
+  backgroundcolor=\color{codegray},
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray},
+  columns=fullflexible,
+  showstringspaces=false
+}
+\lstset{style=audit}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+\begin{document}
+
+\begin{titlepage}
+\centering
+{\Large [Nom de l'etablissement]\\[0.4cm]}
+{\large Filiere Cybersécurité -- 4\textsuperscript{e} année\\[2cm]}
+{\large Projet de Fin d'Année (PFA)\\[1cm]}
+\rule{\textwidth}{1.2pt}\\[0.5cm]
+{\LARGE\bfseries Audit de sécurité offensif et durcissement continu d'une API REST\\[0.35cm]}
+{\Large Plateforme de gestion des conventions\\[0.5cm]}
+\rule{\textwidth}{1.2pt}\\[2cm]
+
+\begin{tabular}{ll}
+\textbf{Réalisé par :} & [Votre nom complet] \\
+\textbf{Encadrant :} & [Nom de l'encadrant] \\
+\textbf{Organisme d'accueil :} & [Nom de l'organisme] \\
+\textbf{Période :} & [Mois -- Mois 2026] \\
+\textbf{Date de l'audit :} & 10 septembre 2026
+\end{tabular}
+
+\vfill
+\textit{Document confidentiel -- environnement de staging local uniquement}
+\end{titlepage}
+
+\pagenumbering{roman}
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+Ce rapport présente un audit de sécurité offensif réalisé dans le cadre d'un PFA de cybersécurité. La cible est une plateforme locale de gestion des conventions, composée d'un client React/TypeScript/Vite, d'une API Node.js/Express/TypeScript et d'une base PostgreSQL accédée via Drizzle ORM. L'authentification repose sur des sessions côté serveur et l'application définit trois rôles : \texttt{ADMIN}, \texttt{EDITOR} et \texttt{VIEWER}.
+
+L'audit a été conduit exclusivement contre le staging local \texttt{127.0.0.1:5000}, avec des comptes de démonstration et sans accès réseau externe. Un harness TypeScript réutilisable a exécuté 56 assertions sur les 33 routes HTTP découvertes. Trois vulnérabilités ont été confirmées : deux de sévérité haute liées au contrôle d'accès aux objets et une de sévérité moyenne entraînant un déni de service persistant sur les listes et exports. Un pipeline DevSecOps est également proposé afin d'automatiser la détection précoce de défauts de sécurité lors des pull requests.
+
+\textbf{Mots-clés :} API REST, OWASP API Security Top 10, BOLA, IDOR, RBAC, DevSecOps, SAST, DAST, PostgreSQL, Express.
+
+\tableofcontents
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+\chapter{Contexte et objectifs}
+\section{Contexte du projet}
+La plateforme auditée centralise les conventions : création, consultation, modification, suppression, génération de documents, export Excel, suivi des contributions financières et événements administratifs. Cette nature fonctionnelle implique des données de gouvernance et de suivi financier, dont l'intégrité et la traçabilité sont importantes.
+
+Le stage vise à associer une démarche Red Team contrôlée à des mesures de durcissement et d'intégration continue. L'objectif n'est pas l'exploitation hors périmètre, mais l'identification responsable de défauts reproductibles, leur qualification et la proposition de corrections compatibles avec l'architecture existante.
+
+\section{Objectifs}
+\begin{enumerate}[label=\arabic*.]
+  \item Cartographier les routes et contrôles de sécurité de l'API.
+  \item Tester systématiquement les risques de l'OWASP API Security Top 10 (édition 2023).
+  \item Produire des preuves de concept minimales et non destructives.
+  \item Évaluer l'impact au moyen de CVSS v3.1.
+  \item Proposer des remédiations typées TypeScript et un pipeline DevSecOps.
+\end{enumerate}
+
+\section{Périmètre, règles d'engagement et limites}
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+\textbf{Élément} & \textbf{Valeur} \\
+\midrule
+Application & Plateforme de gestion des conventions \\
+Environnement & Staging local isolé, \texttt{127.0.0.1:5000} \\
+Base de données & PostgreSQL local dans le conteneur \texttt{pg-staging} \\
+Comptes autorisés & \texttt{admin/admin123}, \texttt{editor/editor123}, \texttt{viewer/viewer123} \\
+Données & Données de seed et artefacts de test uniquement \\
+Hors périmètre & Toute IP non locale, Internet, données réelles, ingénierie sociale et déni de service volumétrique \\
+\bottomrule
+\end{tabularx}
+\caption{Périmètre de l'audit}
+\end{table}
+
+Les tests qui écrivent en base créent des objets portant le préfixe \texttt{audit-}. Ils sont supprimés dans un bloc de nettoyage, même en cas d'échec intermédiaire. Les cookies de session ne sont jamais stockés dans ce rapport.
+
+\chapter{Architecture et modèle de menace}
+\section{Architecture technique}
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+\textbf{Couche} & \textbf{Technologies et responsabilités} \\
+\midrule
+Présentation & React, TypeScript et Vite ; interface utilisateur et appels API même origine \\
+API & Node.js, Express et TypeScript ; RBAC, validation Zod, génération de documents et upload \\
+Persistance & PostgreSQL avec Drizzle ORM ; utilisateurs, conventions, contributions, événements et sessions \\
+Authentification & \texttt{express-session} avec stockage PostgreSQL ; pas de JWT \\
+Sécurité transverse & Helmet, rate limiting, bcrypt, logs structurés, contrôles d'upload \\
+\bottomrule
+\end{tabularx}
+\caption{Architecture applicative}
+\end{table}
+
+\section{Modèle d'autorisation}
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{lYYY}
+\toprule
+\textbf{Fonction} & \textbf{ADMIN} & \textbf{EDITOR} & \textbf{VIEWER} \\
+\midrule
+Consulter conventions, documents et statistiques & Oui & Oui & Oui \\
+Créer/modifier/supprimer une convention & Oui & Oui & Non \\
+Gérer les utilisateurs & Oui & Non & Non \\
+Gérer uploads, contributions et événements & Oui & Oui & Non \\
+\bottomrule
+\end{tabularx}
+\caption{RBAC observé dans le code}
+\end{table}
+
+Le risque central est la différence entre un contrôle de rôle et un contrôle d'objet. Un EDITOR autorisé à modifier \emph{une} convention ne doit pas automatiquement pouvoir modifier \emph{toute} convention, si la règle métier attend une propriété par créateur. Le champ \texttt{createdBy} rend cette séparation techniquement possible.
+
+\section{Actifs et risques prioritaires}
+Les actifs prioritaires sont les conventions, leurs informations financières, les pièces jointes, les comptes utilisateurs et les sessions. Les risques considérés prioritaires sont la modification ou suppression non autorisée, l'escalade de privilèges, l'exposition de données, l'épuisement de ressources et le contournement de l'authentification.
+
+\chapter{Méthodologie d'audit}
+\section{Référentiel}
+L'évaluation se base sur l'OWASP API Security Top 10 2023 : API1 BOLA, API2 Broken Authentication, API3 Broken Object Property Level Authorization, API4 Unrestricted Resource Consumption, API5 Broken Function Level Authorization, API6 Unrestricted Access to Sensitive Business Flows, API7 SSRF, API8 Security Misconfiguration, API9 Improper Inventory Management et API10 Unsafe Consumption of APIs.
+
+\section{Démarche}
+\begin{enumerate}
+  \item Lecture des routeurs Express, du schéma partagé et de la couche de stockage.
+  \item Identification des méthodes, paramètres d'objet et gardes \texttt{requireAuth}/\texttt{requireRole}.
+  \item Authentification avec les trois rôles de seed et conservation séparée des cookies de session.
+  \item Tests de changement d'identifiant, de propriétés supplémentaires, de limites et de méthodes inattendues.
+  \item Vérification des réponses HTTP, des headers et, lorsque nécessaire, des logs locaux.
+  \item Nettoyage des données de test et consolidation du rapport.
+\end{enumerate}
+
+\section{Harness automatisé}
+Le script \texttt{security/tests/owasp-api-audit.ts} vérifie que la cible est une adresse loopback avant tout appel. Il automatise l'authentification, l'injection contrôlée d'identifiants d'objets, les assertions de codes HTTP et le nettoyage. Son dernier passage a produit les résultats suivants :
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+\textbf{Indicateur} & \textbf{Résultat} \\
+\midrule
+Routes HTTP couvertes & 33 \\
+Assertions exécutées & 56 \\
+Assertions techniques attendues & 56/56 \\
+Vulnérabilités confirmées & 3 \\
+\bottomrule
+\end{tabular}
+\caption{Synthèse d'exécution du harness}
+\end{table}
+
+\section{Commandes de reproduction}
+\begin{lstlisting}[language=bash,caption={Exécution locale reproductible}]
+cd /chemin/vers/Conventions
+docker start pg-staging
+npm run db:push
+setsid npm run dev </dev/null >/tmp/conventions-staging.log 2>&1 &
+npx tsx security/tests/owasp-api-audit.ts > security/tests/latest-run.json
+node -e "const x=require('./security/tests/latest-run.json'); console.log(x.findings)"
+\end{lstlisting}
+
+\chapter{Couverture OWASP API Security Top 10}
+\begin{longtable}{p{0.12\textwidth}p{0.28\textwidth}p{0.48\textwidth}}
+\toprule
+\textbf{Catégorie} & \textbf{Scénarios testés} & \textbf{Résultat} \\
+\midrule
+\endhead
+API1 & Changement d'identifiants de convention, contribution, événement et fichier & Deux défauts confirmés sur conventions et contributions financières. \\
+API2 & Login, logout, cookie, session fixation, session expirée, accès anonyme & Contrôles satisfaisants : session régénérée, cookie \texttt{HttpOnly}/\texttt{SameSite=Strict}, TTL absolu de huit heures. \\
+API3 & Champs \texttt{role}, \texttt{createdBy}, \texttt{conventionId}, projection des utilisateurs & \texttt{conventionId} est modifiable lors de la mise à jour financière : défaut confirmé. Les hashes ne sont pas exposés. \\
+API4 & Pagination, corps JSON, upload, export et limites de requêtes & Limites JSON/upload/rate limit présentes. Une donnée malformée entraîne une indisponibilité de listes/export. \\
+API5 & Accès EDITOR/VIEWER aux routes d'administration et d'écriture & Les routes utilisateurs refusent EDITOR/VIEWER ; le VIEWER est refusé sur les écritures. \\
+API6 & Répétition de flux métier et limite par utilisateur & Pas de flux de soumission/validation distinct trouvé ; limites globales et par utilisateur présentes. \\
+API7 & Paramètres URL externes et upload & Aucun endpoint d'URL distante ; contrôle d'extension, magic bytes, taille et quantité d'uploads. \\
+API8 & Headers, CORS, erreurs et méthodes HTTP & Helmet et headers de protection présents ; absence de stack trace client dans les cas testés. \\
+API9 & Versions, debug et inventaire & 33 routes recensées. Le fallback Vite répond avec le HTML en développement sur \texttt{/api/debug}, sans route debug déclarée. \\
+API10 & Appels sortants à des API tierces & Aucun appel serveur tiers trouvé dans le périmètre analysé. \\
+\bottomrule
+\caption{Couverture OWASP API Security Top 10}
+\end{longtable}
+
+\chapter{Vulnérabilités confirmées}
+\section{Convention de notation}
+Les scores sont exprimés selon CVSS v3.1. La sévérité tient compte du contexte d'une application de conventions : l'intégrité des décisions et du suivi financier a une valeur métier élevée.
+
+\section{F-API1-001 -- Modification et suppression inter-propriétaires}
+\subsection*{Classification}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+Référence & F-API1-001 \\
+OWASP & API1:2023 -- Broken Object Level Authorization \\
+Routes & \texttt{PUT /api/conventions/:id}, \texttt{DELETE /api/conventions/:id} \\
+Sévérité & Haute \\
+CVSS v3.1 & 7.1 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L} \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Description et cause racine}
+Les deux routes imposent l'authentification et le rôle ADMIN ou EDITOR. Toutefois, elles ne vérifient pas que l'EDITOR est le créateur de la convention identifiée par \texttt{:id}. Le champ \texttt{createdBy} est stocké en base mais n'est pas utilisé dans la décision d'autorisation.
+
+\subsection*{Preuve de concept}
+Le harness a créé une convention sous ADMIN, puis a utilisé le cookie EDITOR et l'identifiant de la convention ADMIN. La réponse obtenue est \texttt{200 OK} :
+\begin{lstlisting}[caption={Modification non autorisée d'une convention tierce}]
+PUT /api/conventions/29
+Cookie: sid=<cookie-editor>
+Content-Type: application/json
+
+{"description":"cross-owner mutation audit-87dfc475","createdBy":"editor_001"}
+
+HTTP/1.1 200 OK
+\end{lstlisting}
+
+La suppression a également réussi :
+\begin{lstlisting}[caption={Suppression non autorisée d'une convention tierce}]
+DELETE /api/conventions/31
+Cookie: sid=<cookie-editor>
+
+HTTP/1.1 200 OK
+{ "message": "suppression reussie" }
+\end{lstlisting}
+
+\subsection*{Impact métier}
+Un EDITOR peut altérer les montants, états, partenaires, décisions ou descriptions d'une convention gérée par un autre utilisateur. Il peut aussi effacer une convention. Cela met en cause la fiabilité des tableaux de bord, des exports, de la justification administrative et de l'historique d'audit.
+
+\subsection*{Recommandation}
+Avant toute écriture, charger la convention et n'autoriser que l'ADMIN ou son créateur. Ce contrôle doit être réutilisé par les sous-ressources dont l'autorisation dépend de la convention parente.
+
+\section{F-API1-002 -- Réaffectation arbitraire d'une contribution financière}
+\subsection*{Classification}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+Référence & F-API1-002 \\
+OWASP & API1:2023 et API3:2023 -- BOLA et mass assignment \\
+Route & \texttt{PUT /api/financial-contributions/:id} \\
+Sévérité & Haute \\
+CVSS v3.1 & 7.1 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L} \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Description et cause racine}
+La route de mise à jour parse \texttt{insertFinancialContributionSchema.partial()} sans retirer \texttt{conventionId}. Un EDITOR peut donc envoyer ce champ et déplacer une contribution vers une convention différente. L'API ne vérifie ni la propriété de la contribution, ni l'autorisation d'écriture sur la convention de destination.
+
+\subsection*{Preuve de concept}
+\begin{lstlisting}[caption={Mass assignment sur la convention parente}]
+PUT /api/financial-contributions/4
+Cookie: sid=<cookie-editor>
+Content-Type: application/json
+
+{"amountPaid":100,"conventionId":29}
+
+HTTP/1.1 200 OK
+... "conventionId": 29, "amountPaid": "100.00" ...
+\end{lstlisting}
+
+\subsection*{Impact métier}
+Le suivi d'un versement peut être déplacé vers une convention d'un autre propriétaire. Les montants payés, indicateurs et exports deviennent erronés, avec un risque de mauvaise décision ou de mauvaise justification financière.
+
+\subsection*{Recommandation}
+Retirer \texttt{conventionId} du schéma de mise à jour public et empêcher toute modification si l'utilisateur n'est ni ADMIN ni propriétaire de la convention parente. Un changement de parent doit être une route métier distincte, réservée à l'ADMIN et auditée.
+
+\section{F-API4-001 -- Déni de service logique par numéro de convention malformé}
+\subsection*{Classification}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+Référence & F-API4-001 \\
+OWASP & API4:2023 -- Unrestricted Resource Consumption \\
+Routes & \texttt{POST /api/conventions}, \texttt{GET /api/conventions}, \texttt{GET /api/conventions/export/excel} \\
+Sévérité & Moyenne \\
+CVSS v3.1 & 4.3 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L} \\
+\bottomrule
+\end{tabularx}
+
+\subsection*{Description et preuve}
+Le tri SQL convertit la partie du numéro de convention en entier. Le schéma Zod n'impose pas un format numérique. Un EDITOR a pu créer \texttt{SEC-audit-234a0edd-editor}, puis la liste et l'export ont répondu \texttt{500 Internal Server Error}. Le log local a confirmé \texttt{invalid input syntax for type integer}. L'artefact a été supprimé par le nettoyage.
+
+\subsection*{Impact et recommandation}
+Une seule donnée persistante rend indisponibles les listes et exports à tous les utilisateurs connectés. Il faut valider un format numérique de type \texttt{numero/annee}, puis rendre le tri SQL tolérant aux données historiques malformées au moyen d'une expression régulière ou d'un \texttt{CASE} explicite.
+
+\chapter{Mesures de sécurité déjà présentes}
+Les éléments suivants ont été vérifiés et constituent une base solide de durcissement :
+\begin{itemize}
+  \item Helmet : CSP, HSTS, protection anti-clickjacking, \texttt{nosniff}, désactivation de \texttt{X-Powered-By}.
+  \item Sessions côté serveur PostgreSQL, cookie \texttt{HttpOnly} et \texttt{SameSite=Strict}, rotation après login, invalidation au logout et durée de vie absolue de huit heures.
+  \item Bcrypt pour les mots de passe ; hashes non renvoyés par les routes utilisateurs.
+  \item Rate limiting global, par utilisateur, de login et d'upload.
+  \item Corps JSON limité à 1 MiB ; upload limité à 10 MiB et cinq fichiers.
+  \item Validation d'extension et de magic bytes ; noms de fichiers aléatoires ; protection contre path traversal à la suppression.
+  \item Validation des identifiants de routes et neutralisation de l'injection de formules dans l'export Excel.
+\end{itemize}
+
+\chapter{Plan de remédiation}
+\section{Correctif prioritaire proposé}
+Le fichier \texttt{security/remediation-high.diff} contient un diff à revoir puis appliquer. Il introduit un helper \texttt{requireConventionWriteAccess} et l'emploie pour les conventions, contributions et événements. Il ajoute aussi la lecture d'une contribution ou d'un événement par identifiant afin de vérifier sa convention parente.
+
+\begin{table}[h]
+\centering
+\begin{tabularx}{\textwidth}{p{0.17\textwidth}Yp{0.17\textwidth}}
+\toprule
+\textbf{Priorité} & \textbf{Action} & \textbf{Validation} \\
+\midrule
+P1 & Appliquer ADMIN ou créateur sur les écritures de convention et sous-ressources & EDITOR reçoit \texttt{403} sur l'objet d'ADMIN \\
+P1 & Omettre \texttt{conventionId} de la mise à jour financière & La réponse conserve le parent initial \\
+P2 & Valider et normaliser \texttt{conventionNumber} & Valeur invalide refusée \texttt{400}; listes/export restent \texttt{200} \\
+P2 & Ajouter une réponse JSON \texttt{404} explicite sous \texttt{/api/*} & Aucun fallback HTML pour une API inconnue en production \\
+P3 & Ajouter métadonnées de pagination et réduire la limite par défaut & Tests de volumétrie et contrat d'API \\
+\bottomrule
+\end{tabularx}
+\caption{Plan de remédiation priorisé}
+\end{table}
+
+\section{Point de décision métier}
+Le correctif P1 suppose que le créateur est propriétaire de l'objet. Si les EDITOR doivent collaborer sur toutes les conventions, il faut remplacer cette règle par une liste explicite de collaborateurs ou une permission par convention ; conserver l'absence de contrôle d'objet n'est pas une solution acceptable.
+
+\chapter{Intégration continue DevSecOps}
+\section{Pipeline proposé}
+Le workflow \texttt{.github/workflows/security.yml} s'exécute à chaque pull request et comprend deux jobs :
+\begin{enumerate}
+  \item \textbf{SAST et dépendances} : Semgrep avec les règles OWASP, ESLint avec \texttt{eslint-plugin-security}, \texttt{npm audit} avec un seuil High/Critical et Gitleaks.
+  \item \textbf{DAST léger} : démarrage de PostgreSQL via \texttt{docker-compose.security.yml}, migration, démarrage de l'API locale puis OWASP ZAP Baseline sur \texttt{127.0.0.1:5000}. Le script \texttt{security/scripts/check-zap.mjs} échoue uniquement sur les alertes High/Critical et le rapport ZAP est archivé comme artefact.
+\end{enumerate}
+
+\section{Politique d'échec}
+Une vulnérabilité High ou Critical non justifiée doit empêcher la fusion. Toute exception temporaire doit être documentée avec une référence de ticket, une date d'expiration et une analyse de risque ; elle ne doit pas masquer globalement une famille de règles.
+
+\chapter{Conclusion}
+L'audit démontre que l'application possède déjà de nombreux mécanismes de sécurité utiles, notamment sur l'authentification, les uploads et les headers HTTP. Les défauts confirmés se concentrent cependant sur l'autorisation au niveau objet, point central des API de gestion. La priorité est de rendre l'autorisation dépendante de l'objet métier, puis de sécuriser les propriétés modifiables et la validation des données persistantes.
+
+L'automatisation DevSecOps proposée permet de transformer ce travail ponctuel en contrôle continu. Après application des correctifs, le harness OWASP doit être rejoué et les scénarios BOLA doivent évoluer de \texttt{200 OK} à \texttt{403 Forbidden}.
+
+\appendix
+\chapter{Inventaire des routes couvertes}
+\begin{longtable}{p{0.17\textwidth}p{0.58\textwidth}p{0.15\textwidth}}
+\toprule
+\textbf{Groupe} & \textbf{Routes} & \textbf{Nombre} \\
+\midrule
+\endhead
+Authentification & POST login ; POST logout ; GET user & 3 \\
+Utilisateurs & GET/POST users ; PUT/DELETE users/:id & 4 \\
+Conventions & GET/POST conventions ; GET/PUT/DELETE conventions/:id & 5 \\
+Documents & GET conventions/:id/download ; GET conventions/export/excel & 2 \\
+Statistiques & GET stats et sept agrégations & 8 \\
+Uploads & POST upload ; DELETE upload/:filename ; GET uploads/:filename & 3 \\
+Contributions & GET/POST contribution par convention ; PUT/DELETE contribution/:id & 4 \\
+Événements & GET/POST événement par convention ; PUT/DELETE événement/:id & 4 \\
+\midrule
+Total & & 33 \\
+\bottomrule
+\caption{Inventaire synthétique des routes}
+\end{longtable}
+
+\chapter{Livrables techniques}
+\begin{itemize}
+  \item \texttt{security/tests/owasp-api-audit.ts} : harness local réutilisable.
+  \item \texttt{security/tests/latest-run.json} : preuve machine du dernier passage.
+  \item \texttt{security/rapport-audit.md} : rapport Markdown opérationnel.
+  \item \texttt{security/remediation-high.diff} : correctif proposé pour les failles hautes.
+  \item \texttt{.github/workflows/security.yml} : pipeline de sécurité.
+  \item \texttt{docker-compose.security.yml} : base PostgreSQL pour la CI.
+\end{itemize}
+
+\end{document}
