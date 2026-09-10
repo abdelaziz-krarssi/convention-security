@@ -1,0 +1,73 @@
+name: Security
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sast-and-dependencies:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Semgrep — OWASP rules
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: p/owasp-top-ten
+      - name: ESLint security rules
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts eslint@8.57.1 @typescript-eslint/parser@7.18.0 eslint-plugin-security@1.7.1
+          npx eslint server shared --max-warnings=0
+      - name: npm audit — fail on high/critical
+        run: npm audit --omit=dev --audit-level=high
+      - name: Gitleaks
+        uses: gitleaks/gitleaks-action@v2
+
+  dast-zap-baseline:
+    runs-on: ubuntu-latest
+    needs: sast-and-dependencies
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Start PostgreSQL test environment
+        run: docker compose -f docker-compose.security.yml up -d --wait
+      - name: Apply schema and start local staging API
+        env:
+          DATABASE_URL: postgresql://conventions:conventions_ci_only@127.0.0.1:5432/conventions_staging
+          SESSION_SECRET: ci-only-not-a-production-secret
+          NODE_ENV: development
+        run: |
+          npm run db:push
+          npm run dev >/tmp/conventions-api.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            [ "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:5000/api/auth/user)" = "401" ] && exit 0
+            sleep 1
+          done
+          cat /tmp/conventions-api.log
+          exit 1
+      - name: OWASP ZAP baseline (local staging only)
+        run: |
+          docker run --rm --network host -v "$PWD/security:/zap/wrk:rw" zaproxy/zap-stable:latest \
+            zap-baseline.py -t http://127.0.0.1:5000 -J zap-report.json -I
+          node security/scripts/check-zap.mjs security/zap-report.json
+      - name: Upload DAST evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-baseline-report
+          path: security/zap-report.json
+          if-no-files-found: warn
+      - name: Stop test environment
+        if: always()
+        run: docker compose -f docker-compose.security.yml down -v

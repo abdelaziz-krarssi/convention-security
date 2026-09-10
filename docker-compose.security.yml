@@ -1,0 +1,15 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: conventions_staging
+      POSTGRES_USER: conventions
+      POSTGRES_PASSWORD: conventions_ci_only
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conventions -d conventions_staging"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    ports:
+      - "5432:5432"
+
