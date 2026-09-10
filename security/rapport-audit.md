@@ -1,6 +1,5 @@
 # Audit offensif API REST — staging local
 
-Date : 2026-09-10  
 Périmètre : `http://127.0.0.1:5000` uniquement ; PostgreSQL local `pg-staging`.  
 Comptes : `admin`, `editor`, `viewer` (comptes de seed autorisés). Aucune donnée réelle ni cible externe n'a été utilisée.
 
