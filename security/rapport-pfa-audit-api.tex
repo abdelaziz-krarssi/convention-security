@@ -2,11 +2,7 @@
 
 % Rapport PFA -- Audit offensif et durcissement continu d'une API REST
 % Remplacer les champs entre crochets avant remise a l'encadrant.
-\usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-% Babel sans option reste compatible avec les installations minimales de TeX.
-\usepackage{babel}
-\usepackage{lmodern}
+\usepackage{fontspec}
 \usepackage[a4paper,margin=2.5cm]{geometry}
 \usepackage{setspace}
 \usepackage{graphicx}
@@ -20,54 +16,108 @@
 \usepackage{listings}
 \usepackage{fancyhdr}
 \usepackage{titlesec}
+\usepackage[most]{tcolorbox}
 
-\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue,pdftitle={Audit de securite offensif de l'API de gestion des conventions}}
+\hypersetup{colorlinks=true,linkcolor=blue!45!black,urlcolor=blue!45!black,citecolor=blue!45!black,pdftitle={Audit de securite offensif de l'API de gestion des conventions}}
 \onehalfspacing
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
 \pagestyle{fancy}
 \setlength{\headheight}{15pt}
 \fancyhf{}
-\fancyhead[L]{PFA -- Audit API REST}
-\fancyhead[R]{\thepage}
-\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\textsc{Audit de sécurité offensif}}
+\fancyhead[R]{\small\thepage}
+\fancyfoot[C]{\footnotesize Document confidentiel -- usage interne}
+\renewcommand{\headrulewidth}{0.5pt}
 
-\definecolor{codegray}{RGB}{245,245,245}
+% ---------- Palette ----------
+\definecolor{codegray}{RGB}{246,247,249}
+\definecolor{codeborder}{RGB}{212,216,222}
 \definecolor{codeblue}{RGB}{0,70,140}
+\definecolor{navy}{RGB}{22,52,88}
+\definecolor{sevhigh}{RGB}{176,32,38}
+\definecolor{sevmed}{RGB}{199,124,0}
+\definecolor{sevlow}{RGB}{47,122,68}
+\definecolor{boxbg}{RGB}{237,243,250}
+
 \lstdefinestyle{audit}{
   backgroundcolor=\color{codegray},
   basicstyle=\ttfamily\small,
   breaklines=true,
   frame=single,
-  rulecolor=\color{gray},
+  rulecolor=\color{codeborder},
+  framesep=6pt,
   columns=fullflexible,
   showstringspaces=false
 }
 \lstset{style=audit}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
+% ---------- Titres de chapitre/section colorés ----------
+\titleformat{\chapter}[display]
+  {\normalfont\Huge\bfseries\color{navy}}
+  {\chaptertitlename\ \thechapter}{16pt}{\Huge}
+\titleformat{\section}{\Large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+
+% ---------- Badge de sévérité ----------
+\newcommand{\sevbadge}[1]{%
+  \ifnum\pdfstrcmp{#1}{Haute}=0
+    \tikz\node[fill=sevhigh,rounded corners=2pt,text=white,font=\bfseries\small,inner sep=4pt]{Sévérité : #1};
+  \else\ifnum\pdfstrcmp{#1}{Moyenne}=0
+    \tikz\node[fill=sevmed,rounded corners=2pt,text=white,font=\bfseries\small,inner sep=4pt]{Sévérité : #1};
+  \else
+    \tikz\node[fill=sevlow,rounded corners=2pt,text=white,font=\bfseries\small,inner sep=4pt]{Sévérité : #1};
+  \fi\fi
+}
+\usepackage{tikz}
+
+% ---------- Intitulés en français (pas de pack de langue babel disponible) ----------
+\renewcommand{\chaptername}{Chapitre}
+\renewcommand{\appendixname}{Annexe}
+\renewcommand{\contentsname}{Table des matières}
+\renewcommand{\listtablename}{Liste des tableaux}
+\renewcommand{\tablename}{Tableau}
+\renewcommand{\figurename}{Figure}
+\def\lstlistingname{Extrait}
+
 \begin{document}
 
 \begin{titlepage}
 \centering
-{\Large [Nom de l'etablissement]\\[0.4cm]}
-{\large Filiere Cybersécurité -- 4\textsuperscript{e} année\\[2cm]}
-{\large Projet de Fin d'Année (PFA)\\[1cm]}
-\rule{\textwidth}{1.2pt}\\[0.5cm]
-{\LARGE\bfseries Audit de sécurité offensif et durcissement continu d'une API REST\\[0.35cm]}
-{\Large Plateforme de gestion des conventions\\[0.5cm]}
-\rule{\textwidth}{1.2pt}\\[2cm]
 
+% Logo de l'entreprise
+\includegraphics[width=4cm]{logo-entreprise.png}
+
+\vspace*{1cm}
+
+{\large Région Souss Massa\\[0.3cm]}
+{\normalsize\color{navy}\textsc{Filière Cybersécurité -- 4\textsuperscript{e} année}\\[1.8cm]}
+
+{\normalsize\textsc{\color{navy}Rapport De Stage}}\\[0.8cm]
+
+{\color{navy}\rule{0.85\textwidth}{1.4pt}}\\[0.6cm]
+
+{\LARGE\bfseries\color{navy}
+Audit de sécurité offensif et durcissement continu d'une API REST\\[0.4cm]}
+
+{\Large Plateforme de gestion des conventions\\[0.6cm]}
+
+{\color{navy}\rule{0.85\textwidth}{1.4pt}}\\[0.5cm]
+
+{\small Méthodologie OWASP API Security Top 10 (2023) -- Environnement de staging local isolé}\\[2.2cm]
+
+\renewcommand{\arraystretch}{1.4}
 \begin{tabular}{ll}
-\textbf{Réalisé par :} & [Votre nom complet] \\
-\textbf{Encadrant :} & [Nom de l'encadrant] \\
-\textbf{Organisme d'accueil :} & [Nom de l'organisme] \\
-\textbf{Période :} & [Mois -- Mois 2026] \\
-\textbf{Date de l'audit :} & 10 septembre 2026
+\textbf{Réalisé par :} & Krarssi Abdelaziz \\
+\textbf{Encadrant :} & Mohamed LMOUSSAOUI \\
+\textbf{Organisme d'accueil :} & La Région Souss Massa \\
+\textbf{Période de stage :} & Juin -- Septembre 2026 \\
+\textbf{Classification :} & Confidentiel -- usage interne
 \end{tabular}
 
 \vfill
-\textit{Document confidentiel -- environnement de staging local uniquement}
+{\small\textit{Ce document contient des informations relatives à des vulnérabilités applicatives. Sa diffusion doit être limitée aux personnes autorisées dans le cadre de l'encadrement du stage.}}
 \end{titlepage}
 
 \pagenumbering{roman}
@@ -235,6 +285,7 @@ Sévérité & Haute \\
 CVSS v3.1 & 7.1 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L} \\
 \bottomrule
 \end{tabularx}
+\vspace{0.15cm}\sevbadge{Haute}
 
 \subsection*{Description et cause racine}
 Les deux routes imposent l'authentification et le rôle ADMIN ou EDITOR. Toutefois, elles ne vérifient pas que l'EDITOR est le créateur de la convention identifiée par \texttt{:id}. Le champ \texttt{createdBy} est stocké en base mais n'est pas utilisé dans la décision d'autorisation.
@@ -277,6 +328,7 @@ Sévérité & Haute \\
 CVSS v3.1 & 7.1 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:H/A:L} \\
 \bottomrule
 \end{tabularx}
+\vspace{0.15cm}\sevbadge{Haute}
 
 \subsection*{Description et cause racine}
 La route de mise à jour parse \texttt{insertFinancialContributionSchema.partial()} sans retirer \texttt{conventionId}. Un EDITOR peut donc envoyer ce champ et déplacer une contribution vers une convention différente. L'API ne vérifie ni la propriété de la contribution, ni l'autorisation d'écriture sur la convention de destination.
@@ -310,6 +362,7 @@ Sévérité & Moyenne \\
 CVSS v3.1 & 4.3 -- \texttt{AV:N/AC:L/PR:L/UI:N/S:U/C:N/I:N/A:L} \\
 \bottomrule
 \end{tabularx}
+\vspace{0.15cm}\sevbadge{Moyenne}
 
 \subsection*{Description et preuve}
 Le tri SQL convertit la partie du numéro de convention en entier. Le schéma Zod n'impose pas un format numérique. Un EDITOR a pu créer \texttt{SEC-audit-234a0edd-editor}, puis la liste et l'export ont répondu \texttt{500 Internal Server Error}. Le log local a confirmé \texttt{invalid input syntax for type integer}. L'artefact a été supprimé par le nettoyage.
@@ -350,7 +403,9 @@ P3 & Ajouter métadonnées de pagination et réduire la limite par défaut & Tes
 \end{table}
 
 \section{Point de décision métier}
+\begin{tcolorbox}[colback=boxbg,colframe=navy,boxrule=1pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,title={\bfseries Décision requise avant application du correctif P1},coltitle=white,colbacktitle=navy]
 Le correctif P1 suppose que le créateur est propriétaire de l'objet. Si les EDITOR doivent collaborer sur toutes les conventions, il faut remplacer cette règle par une liste explicite de collaborateurs ou une permission par convention ; conserver l'absence de contrôle d'objet n'est pas une solution acceptable.
+\end{tcolorbox}
 
 \chapter{Intégration continue DevSecOps}
 \section{Pipeline proposé}
@@ -398,5 +453,7 @@ Total & & 33 \\
   \item \texttt{.github/workflows/security.yml} : pipeline de sécurité.
   \item \texttt{docker-compose.security.yml} : base PostgreSQL pour la CI.
 \end{itemize}
+Vous trouverez tout cela sur mon GitHub : \\ 
+\url{https://github.com/abdelaziz-krarssi/convention-security}
 
 \end{document}
