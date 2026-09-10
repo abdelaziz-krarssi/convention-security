@@ -1,6 +1,6 @@
 # Convention Security
 
-> Livrables d’audit de sécurité d’une API REST — Projet de fin d’études.
+> Livrables d’audit de sécurité d’une API REST — Projet de Stage.
 
 Ce dépôt centralise les résultats de l’audit de sécurité, les preuves de tests, les correctifs proposés et les éléments d’automatisation associés.
 
